@@ -17,6 +17,7 @@ enum ProductStatus {
   PENDING_REVIEW
   APPROVED
   REJECTED
+  PAUSED // free launch whose backlink went missing; back to APPROVED when it returns
 }
 
 enum LaunchType {

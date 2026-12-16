@@ -40,6 +40,11 @@ export const emails = {
       href: `${SITE.url}/dashboard`,
       label: "Open dashboard",
     }),
+  paused: (to: string, product: string) =>
+    send(to, `${product} is paused`, [`We could not find the link to ${SITE.name} on your website, so ${product} is hidden for now.`, "Add the link back to your footer and it is listed again after our next check."], {
+      href: `${SITE.url}/dashboard`,
+      label: "See the link to add",
+    }),
   paymentReceived: (to: string, product: string) =>
     send(to, `Payment received for ${product}`, [`Your instant launch for ${product} is paid. It moves to the front of the review queue and launches the day it is approved.`]),
 };

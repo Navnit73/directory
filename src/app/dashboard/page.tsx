@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { cld } from "@/lib/image";
 import { SITE } from "@/lib/site";
+import { backlinkSnippet } from "@/lib/backlink";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
@@ -44,6 +45,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
       {sp.saved && <p role="status" className="mb-6 rounded border border-line-strong bg-raised px-4 py-3 text-sm text-ink-2">Saved</p>}
 
+      {products.some((p) => p.launchType === "FREE") && (
+        <div className="mb-6 rounded border border-line-strong bg-raised px-4 py-3 text-sm text-ink-2">
+          <p>Free launches stay listed while your homepage links to us (no nofollow). Put this in your footer:</p>
+          <code className="mt-2 block overflow-x-auto font-mono text-xs text-ink">{backlinkSnippet()}</code>
+        </div>
+      )}
+
       {products.length === 0 ? (
         <div className="rounded border border-dashed border-line-strong px-6 py-12 text-center">
           <p className="font-medium">No products yet</p>
@@ -64,11 +72,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <span className="stamp">{p.upvoteCount} upvotes · {p.clicks} clicks</span>
                 </p>
                 {p.status === "REJECTED" && p.rejectionReason && <p className="mt-2 text-sm text-bad">{p.rejectionReason}</p>}
+                {p.status === "PAUSED" && <p className="mt-2 text-sm text-bad">We could not find your link back to us, so this launch is hidden. Add it again and it comes back after the next check.</p>}
               </div>
               <ProductActions
                 id={p.id}
                 canPay={!p.payments.length && (p.status === "PENDING_PAYMENT" || (p.launchType === "FREE" && p.status === "PENDING_REVIEW"))}
-                canEdit={p.status !== "APPROVED"}
+                canEdit={p.status !== "APPROVED" && p.status !== "PAUSED"}
                 payLabel={p.status === "PENDING_PAYMENT" ? "Complete payment" : `Launch instantly · ${SITE.instantPriceLabel}`}
               />
             </li>

@@ -19,7 +19,7 @@ const TABS = [
   { key: "users", label: "Users" },
 ] as const;
 
-const STATUSES = ["PENDING_PAYMENT", "PENDING_REVIEW", "APPROVED", "REJECTED"] as const;
+const STATUSES = ["PENDING_PAYMENT", "PENDING_REVIEW", "APPROVED", "REJECTED", "PAUSED"] as const;
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string }> }) {
   const user = await getCurrentUser();

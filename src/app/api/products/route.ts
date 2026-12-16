@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { backlinkSnippet, checkBacklink } from "@/lib/backlink";
 import { cloudName } from "@/lib/cloudinary";
 import { startInstantCheckout } from "@/lib/checkout";
 import { emails } from "@/lib/email";
@@ -29,6 +30,9 @@ export async function POST(req: Request) {
   if (launchType === "FREE") {
     const day = parseDateKey(body?.launchDate);
     if (!day || !isBookableFreeDay(day)) return fail("Pick an available launch day");
+    const linked = await checkBacklink(data.websiteUrl);
+    if (linked === null) return fail("We could not reach your website to check the backlink. Try again");
+    if (!linked) return fail(`Free launches need a dofollow link to us on your homepage. Add this to your footer: ${backlinkSnippet()}`);
 
     const product = await prisma
       .$transaction(async (tx) => {

@@ -52,7 +52,7 @@ export async function upvotedIds(userId: string | undefined, productIds: string[
 }
 
 // Free products holding a slot: anything not rejected and not abandoned at payment.
-const holdsSlot: Prisma.ProductWhereInput = { launchType: "FREE", status: { in: ["PENDING_REVIEW", "APPROVED"] } };
+const holdsSlot: Prisma.ProductWhereInput = { launchType: "FREE", status: { in: ["PENDING_REVIEW", "APPROVED", "PAUSED"] } };
 
 export async function freeSlotUsage(from: Date, to: Date): Promise<Map<string, number>> {
   const rows = await prisma.product.groupBy({

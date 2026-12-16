@@ -206,7 +206,7 @@ export function ProductForm({ mode, productId, initial, slots, instantPriceLabel
             <div className="grid gap-3 sm:grid-cols-2">
               {(
                 [
-                  ["FREE", "Free launch", "Book a day at least 30 days out", "Free"],
+                  ["FREE", "Free launch", "Book a day at least 30 days out. Needs a dofollow link to us in your site footer", "Free"],
                   ["PAID", "Instant launch", "Reviewed first, live the day it is approved", instantPriceLabel],
                 ] as const
               ).map(([value, title, text, price]) => (

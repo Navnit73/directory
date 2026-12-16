@@ -24,7 +24,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const product = await loadOwned((await params).id, user);
   if (!product) return fail("Not found", 404);
   // Reviewed content stays reviewed: otherwise a maker could swap the website to a scam after approval.
-  if (product.status === "APPROVED" && user.role !== "ADMIN")
+  if ((product.status === "APPROVED" || product.status === "PAUSED") && user.role !== "ADMIN")
     return fail("Approved products are locked. Contact us to change something", 403);
 
   const body = (await readJson(req)) as Record<string, unknown> | null;
