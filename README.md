@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Directory
 
-## Getting Started
+A daily launch board for Mac apps, SaaS tools and desktop software. Makers submit a product and either book a free launch day (30+ days out, limited slots per day) or pay through Dodo Payments to launch the day it is approved. An admin reviews every submission. Approved products go live automatically at 00:00 UTC on their launch day, with no cron job: a product is live when it is approved and its launch date has arrived.
 
-First, run the development server:
+Stack: Next.js 16, Prisma 7 + PostgreSQL, Cloudinary (images), Dodo Payments, Resend (email, optional).
+
+## Setup
 
 ```bash
+cp .env.example .env        # fill in every value
+npm install
+npm run db:push             # create tables
+npm run db:seed             # categories + the admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Services
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Cloudinary**: put the cloud name, API key and API secret in `.env`. Browsers upload directly to Cloudinary using a server-signed request; the server only accepts image URLs from your own cloud.
+- **Dodo Payments**:
+  1. Create a one-time product for the instant launch and put its `pdt_...` id in `DODO_INSTANT_LAUNCH_PRODUCT_ID`. Set `NEXT_PUBLIC_INSTANT_PRICE_LABEL` to match its price.
+  2. Create a webhook pointing at `https://your-domain.com/api/webhooks/dodo` for `payment.succeeded`, `payment.failed`, `payment.cancelled` and `refund.succeeded`, and put its secret in `DODO_PAYMENTS_WEBHOOK_KEY`.
+  3. Use `DODO_PAYMENTS_ENVIRONMENT=test_mode` until you go live.
+- **Resend**: optional. Without `RESEND_API_KEY`, emails are logged and skipped.
+- **Refunds**: a full refund in Dodo moves an unlaunched product back to "awaiting payment". The admin Payments tab flags a second payment for the same launch as "duplicate, refund".
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Checks
 
-## Learn More
+```bash
+npm test          # unit tests for launch rules, validation, Cloudinary signing
+npm run typecheck
+npm run lint
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Resetting the database
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`npm run db:reset` drops every table and recreates them empty, then seeds. It deletes all data; take a backup first (`pg_dump`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploying with pm2
 
-## Deploy on Vercel
+```bash
+npm ci && npm run build && pm2 start ecosystem.config.js   # serves on port 3006
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The rate limiter is in-memory, which is correct for the single pm2 instance configured. Put the app behind a reverse proxy that sets `X-Real-IP` (nginx: `proxy_set_header X-Real-IP $remote_addr;`). Set `TRUST_CLOUDFLARE=1` only if the origin is reachable through Cloudflare alone.

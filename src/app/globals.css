@@ -1,473 +1,71 @@
 @import "tailwindcss";
 
-@variant dark (&:where(.dark, .dark *));
+/* Daily-ledger palette: warm paper, ink text, one ember accent. Flat: no gradients, no shadows, 4px corners. */
+@theme {
+  --color-paper: #faf9f7;
+  --color-card: #ffffff;
+  --color-raised: #f2f0ec;
+  --color-ink: #1c1917;
+  --color-ink-2: #57534e;
+  --color-ink-3: #736b65;
+  --color-line: rgb(28 25 23 / 0.1);
+  --color-line-strong: rgb(28 25 23 / 0.18);
+  --color-ember: #c2410c;
+  --color-ember-ink: #9a3412;
+  --color-ember-soft: #fdf0e8;
+  --color-good: #15803d;
+  --color-bad: #b91c1c;
+
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
 
 @layer base {
-  :root {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
   }
-
   body {
-    background-color: #ffffff;
-    color: #18181b;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    overflow-x: hidden;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    font-family: var(--font-sans);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ember);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-ember-soft);
   }
 }
 
-/* Default / Light Mode (when .dark class is NOT present) */
-html:not(.dark),
-html:not(.dark) body,
-html:not(.dark) main,
-html.light-mode,
-html.light-mode body,
-html.light-mode main {
-  background-color: #ffffff !important;
-  color: #18181b !important;
+@utility btn {
+  @apply inline-flex h-9 items-center justify-center gap-2 rounded px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
 
-/* Dark Mode (when .dark class IS present) */
-html.dark,
-html.dark body,
-html.dark main {
-  background-color: #0d0d0f !important;
-  color: #f4f4f5 !important;
+@utility btn-primary {
+  @apply btn bg-ink text-white hover:bg-ink-2;
 }
 
-@layer base {
-  /* Hide default browser HTML5 number input spinners */
-  input[type="number"]::-webkit-inner-spin-button,
-  input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-  input[type="number"] {
-    -moz-appearance: textfield;
-    appearance: textfield;
-  }
+@utility btn-accent {
+  @apply btn bg-ember text-white hover:bg-ember-ink;
 }
 
-/* Warm Peach / Coral Accent Theme (outbid.lol style) */
-.text-peach {
-  color: #ff6b4a;
+@utility btn-quiet {
+  @apply btn border border-line-strong bg-card text-ink hover:bg-raised;
 }
 
-.bg-peach {
-  background-color: #ff6b4a;
+@utility input {
+  @apply block h-10 w-full rounded border border-line-strong bg-card px-3 text-sm text-ink placeholder:text-ink-3 focus:border-ink focus:outline-none;
 }
 
-.border-peach {
-  border-color: #ff6b4a;
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-ink;
 }
 
-/* Podium Cards (#1, #2, #3) Warm Peach Tint */
-.podium-card-1 {
-  background: linear-gradient(180deg, rgba(255, 107, 74, 0.12) 0%, rgba(22, 20, 24, 0.95) 100%);
-  border: 1.5px solid rgba(255, 107, 74, 0.4);
+@utility hint {
+  @apply mt-1.5 text-xs text-ink-3;
 }
 
-.podium-card-2 {
-  background: linear-gradient(180deg, rgba(255, 107, 74, 0.07) 0%, rgba(20, 19, 22, 0.95) 100%);
-  border: 1.5px solid rgba(255, 107, 74, 0.25);
+@utility stamp {
+  @apply font-mono text-xs text-ink-3 tabular-nums;
 }
-
-.podium-card-3 {
-  background: linear-gradient(180deg, rgba(255, 107, 74, 0.04) 0%, rgba(18, 18, 20, 0.95) 100%);
-  border: 1.5px solid rgba(255, 107, 74, 0.18);
-}
-
-/* Rank Circle Badges */
-.rank-badge-1 {
-  background-color: #ff6b4a;
-  color: #ffffff;
-}
-
-.rank-badge-2 {
-  background-color: #e55b3c;
-  color: #ffffff;
-}
-
-.rank-badge-3 {
-  background-color: #cb4c2e;
-  color: #ffffff;
-}
-
-/* Clean Row Cards */
-.outbid-row-card {
-  background-color: #121215;
-  border-bottom: 1px solid #222226;
-  transition: all 0.15s ease-in-out;
-}
-
-.outbid-row-card:hover {
-  background-color: #17171c;
-}
-
-/* Pagination Control Buttons */
-.pagination-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.25rem;
-  height: 2.25rem;
-  padding: 0 0.5rem;
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  border: 1px solid #27272a;
-  background-color: #16161a;
-  color: #a1a1aa;
-}
-
-.pagination-btn:hover {
-  border-color: #ff6b4a;
-  color: #ffffff;
-}
-
-.pagination-btn-active {
-  background-color: #ff6b4a;
-  border-color: #ff6b4a;
-  color: #ffffff;
-  font-weight: 800;
-}
-
-/* Ticker Animation */
-@keyframes ticker {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-ticker {
-  display: flex;
-  width: max-content;
-  animation: ticker 35s linear infinite;
-}
-
-.animate-ticker:hover {
-  animation-play-state: paused;
-}
-
-/* ==========================================================================
-   LIGHT MODE HIGH CONTRAST TYPOGRAPHY & OVERRIDES
-   ========================================================================== */
-html.light-mode,
-html.light-mode body,
-html.light-mode main,
-html.light-mode .bg-\[\#0d0d0f\],
-html.light-mode .bg-\[\#0c0c0e\],
-html.light-mode .bg-\[\#121215\],
-html.light-mode .bg-\[\#161414\],
-html.light-mode .bg-\[\#141418\],
-html.light-mode .bg-\[\#fcfcfc\] {
-  background-color: #ffffff !important;
-  color: #18181b !important;
-}
-
-html.light-mode header {
-  background-color: rgba(255, 255, 255, 0.98) !important;
-  border-color: #e4e4e7 !important;
-}
-
-html.light-mode header a:not(.bg-peach) {
-  color: #27272a !important;
-}
-
-html.light-mode header a:not(.bg-peach):hover {
-  color: #ff6b4a !important;
-}
-
-html.light-mode header span.text-peach,
-html.light-mode header a span.text-peach {
-  color: #ff6b4a !important;
-}
-
-html.light-mode .bg-zinc-800,
-html.light-mode .bg-zinc-800\/80,
-html.light-mode .bg-zinc-800\/60,
-html.light-mode .bg-zinc-800\/50,
-html.light-mode .bg-zinc-900,
-html.light-mode .bg-zinc-900\/90,
-html.light-mode .bg-zinc-900\/80,
-html.light-mode .bg-zinc-900\/60,
-html.light-mode .bg-zinc-900\/30,
-html.light-mode .bg-\[\#242222\],
-html.light-mode .bg-\[\#18181b\] {
-  background-color: #f4f4f5 !important;
-  color: #18181b !important;
-  border-color: #e4e4e7 !important;
-}
-
-html:not(.dark) .hover\:bg-zinc-900\/80:hover,
-html:not(.dark) .hover\:bg-zinc-900\/60:hover,
-html:not(.dark) .hover\:bg-zinc-900:hover,
-html:not(.dark) .hover\:bg-zinc-800:hover,
-html.light-mode .hover\:bg-zinc-900\/80:hover,
-html.light-mode .hover\:bg-zinc-900\/60:hover,
-html.light-mode .hover\:bg-zinc-900:hover,
-html.light-mode .hover\:bg-zinc-800:hover {
-  background-color: #f4f4f5 !important;
-  color: #09090b !important;
-}
-
-/* HIGH CONTRAST LIGHT MODE TEXT OVERRIDES */
-html.light-mode h1,
-html.light-mode h2,
-html.light-mode h3,
-html.light-mode h4,
-html.light-mode strong,
-html.light-mode b,
-html.light-mode .text-white,
-html.light-mode .text-zinc-100,
-html.light-mode .text-zinc-200,
-html.light-mode .text-zinc-900 {
-  color: #09090b !important;
-}
-
-html.light-mode p,
-html.light-mode li,
-html.light-mode .text-zinc-300,
-html.light-mode .text-zinc-400 {
-  color: #3f3f46 !important;
-}
-
-html.light-mode .text-zinc-500,
-html.light-mode .text-zinc-600 {
-  color: #71717a !important;
-}
-
-/* Preserve Peach Accent Colors */
-html.light-mode .text-peach,
-html.light-mode .text-\[\#ff6b4a\] {
-  color: #ff6b4a !important;
-}
-
-/* Ensure white text inside peach buttons/badges remains white */
-html.light-mode .bg-peach,
-html.light-mode .bg-peach span,
-html.light-mode button.bg-peach,
-html.light-mode a.bg-peach,
-html.light-mode .bg-\[\#ff6b4a\],
-html.light-mode .bg-peach * {
-  color: #ffffff !important;
-}
-
-html.light-mode .border-zinc-800,
-html.light-mode .border-zinc-800\/80,
-html.light-mode .border-zinc-800\/50,
-html.light-mode .border-zinc-800\/60,
-html.light-mode .border-zinc-900 {
-  border-color: #e4e4e7 !important;
-}
-
-html.light-mode .podium-card-1 {
-  background: #ffffff !important;
-  border: 1.5px solid rgba(255, 107, 74, 0.35) !important;
-  box-shadow: 0 4px 20px -2px rgba(255, 107, 74, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.05) !important;
-}
-
-html.light-mode .podium-card-2 {
-  background: #ffffff !important;
-  border: 1.5px solid rgba(255, 107, 74, 0.25) !important;
-  box-shadow: 0 4px 16px -2px rgba(255, 107, 74, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04) !important;
-}
-
-html.light-mode .podium-card-3 {
-  background: #ffffff !important;
-  border: 1.5px solid rgba(255, 107, 74, 0.18) !important;
-  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.04) !important;
-}
-
-html.light-mode .podium-card-1 a,
-html.light-mode .podium-card-2 a,
-html.light-mode .podium-card-3 a,
-html.light-mode .outbid-row-card a {
-  color: #18181b !important;
-}
-
-html.light-mode .podium-card-1 p,
-html.light-mode .podium-card-2 p,
-html.light-mode .podium-card-3 p,
-html.light-mode .outbid-row-card p {
-  color: #3f3f46 !important;
-}
-
-html.light-mode .outbid-row-card {
-  background-color: #ffffff !important;
-  border-color: #e4e4e7 !important;
-}
-
-html.light-mode .outbid-row-card:hover {
-  background-color: #f4f4f5 !important;
-}
-
-html.light-mode input {
-  color: #18181b !important;
-  background-color: #ffffff !important;
-}
-
-html.light-mode input::placeholder {
-  color: #a1a1aa !important;
-}
-
-
-
-/* Footer Light Mode Overrides */
-html.light-mode footer {
-  background-color: #ffffff !important;
-  border-color: #e4e4e7 !important;
-  color: #52525b !important;
-}
-html.light-mode footer h4,
-html.light-mode footer span.brand-title {
-  color: #09090b !important;
-}
-html.light-mode footer a {
-  color: #52525b !important;
-}
-html.light-mode footer a:hover {
-  color: #ff6b4a !important;
-}
-
-.share-modal-card {
-  background-color: #0c0c0e !important;
-  border-color: #27272a !important;
-  color: #ffffff !important;
-}
-
-html.light-mode .share-modal-card {
-  background-color: #ffffff !important;
-  border-color: #e4e4e7 !important;
-  color: #18181b !important;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
-}
-
-html.light-mode .share-modal-card .share-modal-text-main {
-  color: #09090b !important;
-}
-
-html.light-mode .share-modal-card .share-modal-text-sub {
-  color: #52525b !important;
-}
-
-html.light-mode .share-modal-card .share-modal-box {
-  background-color: #f4f4f5 !important;
-  border-color: #e4e4e7 !important;
-  color: #09090b !important;
-}
-
-/* ==================== OUTBID MODAL THEME RULES ==================== */
-
-/* Dark Mode (Default) */
-.outbid-modal-card {
-  background-color: #0c0c0e !important;
-  border-color: rgba(255, 107, 74, 0.4) !important;
-  color: #ffffff !important;
-}
-.outbid-modal-title { color: #ffffff !important; }
-.outbid-modal-subtitle, .outbid-label { color: #a1a1aa !important; }
-.outbid-target-box {
-  background-color: rgba(24, 24, 27, 0.9) !important;
-  border-color: #27272a !important;
-  color: #ffffff !important;
-}
-.outbid-input {
-  background-color: #18181b !important;
-  border-color: #27272a !important;
-  color: #ffffff !important;
-}
-.outbid-step-btn, .outbid-pill-btn {
-  background-color: #18181b !important;
-  border-color: #27272a !important;
-  color: #ffffff !important;
-}
-.outbid-step-btn:hover, .outbid-pill-btn:hover {
-  background-color: #27272a !important;
-}
-.outbid-close-btn {
-  color: #a1a1aa !important;
-}
-.outbid-close-btn:hover {
-  background-color: #18181b !important;
-  color: #ffffff !important;
-}
-
-/* Light Mode (html.light-mode) */
-html.light-mode .outbid-modal-card {
-  background-color: #ffffff !important;
-  border-color: #e4e4e7 !important;
-  color: #18181b !important;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
-}
-html.light-mode .outbid-modal-title {
-  color: #09090b !important;
-}
-html.light-mode .outbid-modal-subtitle,
-html.light-mode .outbid-label {
-  color: #52525b !important;
-}
-html.light-mode .outbid-target-box {
-  background-color: #f4f4f5 !important;
-  border-color: #e4e4e7 !important;
-  color: #18181b !important;
-}
-html.light-mode .outbid-input {
-  background-color: #ffffff !important;
-  border-color: #d4d4d8 !important;
-  color: #09090b !important;
-}
-html.light-mode .outbid-step-btn,
-html.light-mode .outbid-pill-btn {
-  background-color: #f4f4f5 !important;
-  border-color: #e4e4e7 !important;
-  color: #18181b !important;
-}
-html.light-mode .outbid-step-btn:hover,
-html.light-mode .outbid-pill-btn:hover {
-  background-color: #e4e4e7 !important;
-}
-html.light-mode .outbid-close-btn {
-  color: #71717a !important;
-}
-html.light-mode .outbid-close-btn:hover {
-  background-color: #f4f4f5 !important;
-  color: #18181b !important;
-}
-
-/* Hide scrollbars across browsers */
-.no-scrollbar::-webkit-scrollbar {
-  display: none !important;
-}
-.no-scrollbar {
-  -ms-overflow-style: none !important;
-  scrollbar-width: none !important;
-}
-
-/* Category Pill Styling */
-.category-pill-inactive {
-  background-color: #141418;
-  color: #a1a1aa;
-  border: 1px solid rgba(63, 63, 70, 0.6);
-}
-.category-pill-inactive:hover {
-  background-color: #27272a;
-  color: #ffffff;
-}
-
-html.light-mode .category-pill-inactive {
-  background-color: #ffffff !important;
-  color: #3f3f46 !important;
-  border: 1px solid #e4e4e7 !important;
-}
-html.light-mode .category-pill-inactive:hover {
-  background-color: #f4f4f5 !important;
-  color: #09090b !important;
-}
-

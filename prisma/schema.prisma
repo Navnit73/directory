@@ -11,18 +11,25 @@ enum Role {
   ADMIN
 }
 
-enum ListingStatus {
-  PENDING
-  LIVE
-  REMOVED
-  BANNED
+// A product is live when status = APPROVED and launchDate <= now: publishing needs no cron.
+enum ProductStatus {
+  PENDING_PAYMENT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
 }
 
-enum BidStatus {
-  PENDING
-  CONFIRMED
-  FAILED
-  REFUNDED
+enum LaunchType {
+  FREE
+  PAID
+}
+
+enum PricingModel {
+  FREE
+  FREEMIUM
+  PAID
+  SUBSCRIPTION
+  OPEN_SOURCE
 }
 
 enum PaymentStatus {
@@ -30,152 +37,94 @@ enum PaymentStatus {
   SUCCEEDED
   FAILED
   REFUNDED
-  DISPUTED
 }
 
 model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  name          String?
-  password      String?
-  role          Role           @default(USER)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  profile       Profile?
-  payments      Payment[]
-  notifications Notification[]
-}
-
-model Profile {
-  id          String    @id @default(uuid())
-  userId      String    @unique
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username    String    @unique
-  displayName String
-  avatarUrl   String?
-  bio         String?
-  websiteUrl  String?
-  twitterUrl  String?
-  githubUrl   String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  listings    Listing[]
+  id        String    @id @default(uuid())
+  email     String    @unique
+  name      String
+  username  String    @unique
+  password  String
+  role      Role      @default(USER)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+  upvotes   Upvote[]
+  payments  Payment[]
 }
 
 model Category {
-  id          String    @id @default(uuid())
-  slug        String    @unique
-  name        String
-  description String?
-  listings    Listing[]
+  id       String    @id @default(uuid())
+  slug     String    @unique
+  name     String
+  products Product[]
 }
 
-model Leaderboard {
-  id               String             @id @default(uuid())
-  slug             String             @unique
-  name             String
-  minIncrementFlat Decimal            @default(100.00) // ₹100 min flat bid increase
-  minIncrementPct  Decimal            @default(0.05)   // 5% min bid increase
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @default(now()) @updatedAt
-  entries          LeaderboardEntry[]
+model Product {
+  id              String        @id @default(uuid())
+  slug            String        @unique
+  name            String
+  tagline         String
+  description     String
+  logoUrl         String
+  screenshots     String[]
+  websiteUrl      String
+  tags            String[]
+  platforms       String[]
+  pricing         PricingModel
+  categoryId      String
+  category        Category      @relation(fields: [categoryId], references: [id])
+  makerId         String
+  maker           User          @relation(fields: [makerId], references: [id], onDelete: Cascade)
+  status          ProductStatus
+  launchType      LaunchType
+  launchDate      DateTime?     @db.Date
+  rejectionReason String?
+  upvoteCount     Int           @default(0)
+  clicks          Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  approvedAt      DateTime?
+  upvotes         Upvote[]
+  payments        Payment[]
+
+  @@index([status, launchDate, upvoteCount(sort: Desc)])
+  @@index([launchType, launchDate, status])
+  @@index([categoryId, status])
+  @@index([makerId])
 }
 
-model Listing {
-  id            String             @id @default(uuid())
-  profileId     String
-  profile       Profile            @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  categoryId    String
-  category      Category           @relation(fields: [categoryId], references: [id])
-  title         String
-  description   String
-  websiteUrl    String
-  imageUrl      String?
-  status        ListingStatus      @default(LIVE)
-  currentAmount Decimal            @default(0.00)
-  clicks        Int                @default(0)
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
-  entries       LeaderboardEntry[]
-  bids          Bid[]
+model Upvote {
+  userId    String
+  productId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 
-  @@index([categoryId, currentAmount(sort: Desc)])
-}
-
-model LeaderboardEntry {
-  id            String      @id @default(uuid())
-  leaderboardId String
-  leaderboard   Leaderboard @relation(fields: [leaderboardId], references: [id], onDelete: Cascade)
-  listingId     String
-  listing       Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  currentAmount Decimal     @default(0.00)
-  rankCache     Int?
-  updatedAt     DateTime    @updatedAt
-
-  @@unique([leaderboardId, listingId])
-  @@index([leaderboardId, currentAmount(sort: Desc)])
-}
-
-model Bid {
-  id            String    @id @default(uuid())
-  listingId     String
-  listing       Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  amount        Decimal
-  status        BidStatus @default(PENDING)
-  paymentId     String?
-  payment       Payment?  @relation(fields: [paymentId], references: [id])
-  createdAt     DateTime  @default(now())
-
-  @@index([listingId, createdAt(sort: Desc)])
+  @@id([userId, productId])
+  @@index([productId])
 }
 
 model Payment {
-  id               String        @id @default(uuid())
-  userId           String
-  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  razorpayOrderId  String        @unique
-  razorpayPaymentId String?      @unique
-  amount           Decimal
-  currency         String        @default("INR")
-  status           PaymentStatus @default(PENDING)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-  bids             Bid[]
+  id            String        @id @default(uuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String? // kept (null) if the product is deleted, so payment history survives
+  product       Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  dodoSessionId String        @unique
+  dodoPaymentId String?       @unique
+  amount        Int? // smallest currency unit, filled from the webhook
+  currency      String?
+  status        PaymentStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([productId])
 }
 
-model Notification {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String
-  message   String
-  type      String   // OUTBID, RANK_CHANGE, SYSTEM
-  read      Boolean  @default(false)
+// Idempotency log for Dodo webhooks, keyed by the webhook-id header.
+model WebhookEvent {
+  id        String   @id
+  type      String
   createdAt DateTime @default(now())
-}
-
-model PageView {
-  id        String   @id @default(uuid())
-  sessionId String
-  path      String   @default("/")
-  referrer  String?
-  country   String?  @default("US")
-  browser   String?  @default("Chrome")
-  createdAt DateTime @default(now())
-
-  @@index([createdAt])
-  @@index([sessionId, createdAt])
-  @@index([path])
-}
-
-model VisitorSession {
-  id        String   @id @default(uuid())
-  sessionId String   @unique
-  referrer  String?
-  country   String?  @default("US")
-  browser   String?  @default("Chrome")
-  lastSeen  DateTime @default(now())
-  createdAt DateTime @default(now())
-
-  @@index([lastSeen])
 }

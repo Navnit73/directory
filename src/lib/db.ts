@@ -58,7 +58,8 @@ function createPgPool(connectionString: string) {
   }
 }
 
-const rawUrl = process.env.DATABASE_URL || "postgresql://postgres@127.0.0.1:5432/takemyspot?schema=public";
+const rawUrl = process.env.DATABASE_URL;
+if (!rawUrl) throw new Error("DATABASE_URL is not set");
 const pool = createPgPool(rawUrl);
 const adapter = new PrismaPg(pool);
 

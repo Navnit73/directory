@@ -1,51 +1,23 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
-import { jwtVerify } from "jose";
+import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE, verifySession } from "@/lib/jwt";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "takemyspot_jwt_super_secret_key_2026_change_in_prod"
-);
-
+// First gate only: every admin API handler re-checks the role against the database.
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
+  const needsAdmin = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
 
-  // Protect /admin routes and /api/admin API endpoints
-  if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
-    const token = request.cookies.get("tms_session")?.value;
+  if (session && (!needsAdmin || session.role === "ADMIN")) return NextResponse.next();
 
-    if (!token) {
-      if (pathname.startsWith("/api/")) {
-        return NextResponse.json({ error: "Forbidden. Admin access required." }, { status: 403 });
-      }
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-
-    try {
-      const { payload } = await jwtVerify(token, JWT_SECRET);
-
-      if (payload.role !== "ADMIN") {
-        if (pathname.startsWith("/api/")) {
-          return NextResponse.json({ error: "Forbidden. Admin access required." }, { status: 403 });
-        }
-        const loginUrl = new URL("/login", request.url);
-        loginUrl.searchParams.set("error", "admin_required");
-        return NextResponse.redirect(loginUrl);
-      }
-    } catch (err) {
-      if (pathname.startsWith("/api/")) {
-        return NextResponse.json({ error: "Forbidden. Invalid or expired token." }, { status: 403 });
-      }
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(loginUrl);
-    }
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: session ? "Forbidden" : "Sign in required" }, { status: session ? 403 : 401 });
   }
-
-  return NextResponse.next();
+  if (session) return NextResponse.redirect(new URL("/", request.url));
+  const login = new URL("/login", request.url);
+  login.searchParams.set("next", pathname);
+  return NextResponse.redirect(login);
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  matcher: ["/admin/:path*", "/api/admin/:path*", "/dashboard/:path*", "/submit"],
 };
