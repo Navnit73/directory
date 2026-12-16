@@ -1,0 +1,181 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ListingStatus {
+  PENDING
+  LIVE
+  REMOVED
+  BANNED
+}
+
+enum BidStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  DISPUTED
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String?
+  password      String?
+  role          Role           @default(USER)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  profile       Profile?
+  payments      Payment[]
+  notifications Notification[]
+}
+
+model Profile {
+  id          String    @id @default(uuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username    String    @unique
+  displayName String
+  avatarUrl   String?
+  bio         String?
+  websiteUrl  String?
+  twitterUrl  String?
+  githubUrl   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  listings    Listing[]
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  name        String
+  description String?
+  listings    Listing[]
+}
+
+model Leaderboard {
+  id               String             @id @default(uuid())
+  slug             String             @unique
+  name             String
+  minIncrementFlat Decimal            @default(100.00) // ₹100 min flat bid increase
+  minIncrementPct  Decimal            @default(0.05)   // 5% min bid increase
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @default(now()) @updatedAt
+  entries          LeaderboardEntry[]
+}
+
+model Listing {
+  id            String             @id @default(uuid())
+  profileId     String
+  profile       Profile            @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  categoryId    String
+  category      Category           @relation(fields: [categoryId], references: [id])
+  title         String
+  description   String
+  websiteUrl    String
+  imageUrl      String?
+  status        ListingStatus      @default(LIVE)
+  currentAmount Decimal            @default(0.00)
+  clicks        Int                @default(0)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  entries       LeaderboardEntry[]
+  bids          Bid[]
+
+  @@index([categoryId, currentAmount(sort: Desc)])
+}
+
+model LeaderboardEntry {
+  id            String      @id @default(uuid())
+  leaderboardId String
+  leaderboard   Leaderboard @relation(fields: [leaderboardId], references: [id], onDelete: Cascade)
+  listingId     String
+  listing       Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  currentAmount Decimal     @default(0.00)
+  rankCache     Int?
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([leaderboardId, listingId])
+  @@index([leaderboardId, currentAmount(sort: Desc)])
+}
+
+model Bid {
+  id            String    @id @default(uuid())
+  listingId     String
+  listing       Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  amount        Decimal
+  status        BidStatus @default(PENDING)
+  paymentId     String?
+  payment       Payment?  @relation(fields: [paymentId], references: [id])
+  createdAt     DateTime  @default(now())
+
+  @@index([listingId, createdAt(sort: Desc)])
+}
+
+model Payment {
+  id               String        @id @default(uuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  razorpayOrderId  String        @unique
+  razorpayPaymentId String?      @unique
+  amount           Decimal
+  currency         String        @default("INR")
+  status           PaymentStatus @default(PENDING)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  bids             Bid[]
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   // OUTBID, RANK_CHANGE, SYSTEM
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model PageView {
+  id        String   @id @default(uuid())
+  sessionId String
+  path      String   @default("/")
+  referrer  String?
+  country   String?  @default("US")
+  browser   String?  @default("Chrome")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([sessionId, createdAt])
+  @@index([path])
+}
+
+model VisitorSession {
+  id        String   @id @default(uuid())
+  sessionId String   @unique
+  referrer  String?
+  country   String?  @default("US")
+  browser   String?  @default("Chrome")
+  lastSeen  DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  @@index([lastSeen])
+}
